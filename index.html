@@ -116,7 +116,7 @@ try{var t=setTimeout(go,2500);Promise.all([d.fonts.load("600 1em Sora"),d.fonts.
 <p class="kicker">06</p>
 <h2>Then the calendar fills up.</h2>
 <p class="body">New customers, more calls, revenue moving the right way.</p>
-<a class="cta" href="https://thetribemaker.com/contact">Build my site</a>
+<div class="cta-row"><a class="cta" href="https://thetribemaker.com/contact">Build my site</a><button type="button" class="cta cta-ghost" data-theater-open>Watch how to start</button></div>
             </div>
           </div>
           <a class="skip" href="#home-hero">Skip story</a>
@@ -186,7 +186,7 @@ try{var t=setTimeout(go,2500);Promise.all([d.fonts.load("600 1em Sora"),d.fonts.
 <p class="kicker">06</p>
 <h2>Then the calendar fills up.</h2>
 <p class="body">New customers, more calls, revenue moving the right way.</p>
-<a class="cta" href="https://thetribemaker.com/contact">Build my site</a>
+<div class="cta-row"><a class="cta" href="https://thetribemaker.com/contact">Build my site</a><button type="button" class="cta cta-ghost" data-theater-open>Watch how to start</button></div>
         </li>
       </ol>
     </div>
@@ -213,6 +213,21 @@ try{var t=setTimeout(go,2500);Promise.all([d.fonts.load("600 1em Sora"),d.fonts.
     <p class="fine">Prototype for review. Story copy is draft.</p>
   </div>
 </footer>
+<div class="theater" id="theater" role="dialog" aria-modal="true" aria-label="The Tribe Maker: marketing with purpose (2 minute video)" data-open="false" aria-hidden="true" inert>
+  <div class="theater-backdrop" data-theater-close></div>
+  <button type="button" class="theater-close" data-theater-close aria-label="Close video"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <div class="theater-panel">
+    <div class="theater-player">
+      <video class="theater-video" controls playsinline preload="none" poster="https://yavin-media.sfo3.cdn.digitaloceanspaces.com/tribemaker/media/tribe-maker-hero-poster-v1.jpg" aria-label="The Tribe Maker: marketing with purpose (2 minute video)"></video>
+      <button type="button" class="theater-unmute" data-theater-unmute hidden>Sound on</button>
+    </div>
+    <p class="theater-note" data-theater-note hidden>The video could not load here. <a href="https://thetribemaker.com/">Watch it on thetribemaker.com</a>.</p>
+    <div class="theater-actions">
+      <a class="cta" href="https://thetribemaker.com/contact">Start your project</a>
+      <button type="button" class="cta cta-ghost" data-theater-replay>Replay story</button>
+    </div>
+  </div>
+</div>
 <script src="story.js" defer></script>
 </body>
 </html>
