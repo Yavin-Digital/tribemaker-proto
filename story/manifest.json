@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "generated": "2026-12-17",
+  "story": "tribemaker-client-journey",
+  "source": {
+    "model": "Grok Imagine (bot/media generateVideo, first+last frame pinned, 720p, 3 x 5s clips per orientation)",
+    "sourceFps": 24,
+    "extractFps": 12,
+    "notes": "Clips chained on pinned keyframes; duplicate first frame of clips 2 and 3 trimmed at concat. Seam PSNR: desktop 34.9/33.1 dB, mobile 36.3/32.8 dB."
+  },
+  "desktop": {
+    "frameCount": 181,
+    "width": 1280,
+    "height": 720,
+    "aspect": "16:9",
+    "pattern": "desktop/frame-{index:04d}.webp",
+    "firstIndex": 0,
+    "lastIndex": 180,
+    "poster": "desktop/poster.webp",
+    "stillEnd": "desktop/still-end.webp",
+    "totalBytes": 5185876,
+    "copySafeArea": "left third of frame (art weighted right)"
+  },
+  "mobile": {
+    "frameCount": 181,
+    "width": 720,
+    "height": 1280,
+    "aspect": "9:16",
+    "pattern": "mobile/frame-{index:04d}.webp",
+    "firstIndex": 0,
+    "lastIndex": 180,
+    "poster": "mobile/poster.webp",
+    "stillEnd": "mobile/still-end.webp",
+    "totalBytes": 4196722,
+    "copySafeArea": "top ~40% of frame (action in lower half)"
+  },
+  "selection": "Choose desktop vs mobile ONCE before fetching frames: (max-width: 47.99em) or portrait orientation -> mobile; else desktop.",
+  "reducedMotion": "Show poster.webp (or still-end.webp) statically; no frame fetches.",
+  "totalScrollVh": 9,
+  "beats": [
+    {
+      "id": "need",
+      "label": "Need",
+      "desktop": {
+        "start": 0,
+        "end": 14
+      },
+      "mobile": {
+        "start": 0,
+        "end": 18
+      },
+      "mode": "hold",
+      "scrollVh": 1.25
+    },
+    {
+      "id": "reach-out",
+      "label": "Reach out",
+      "desktop": {
+        "start": 15,
+        "end": 46
+      },
+      "mobile": {
+        "start": 19,
+        "end": 52
+      },
+      "mode": "motion",
+      "scrollVh": 1.25
+    },
+    {
+      "id": "response-scope",
+      "label": "Fast response and scope",
+      "desktop": {
+        "start": 47,
+        "end": 74
+      },
+      "mobile": {
+        "start": 53,
+        "end": 78
+      },
+      "mode": "motion+hold",
+      "scrollVh": 1.5
+    },
+    {
+      "id": "transition-portal",
+      "label": "Transition (no copy)",
+      "desktop": {
+        "start": 75,
+        "end": 87
+      },
+      "mobile": {
+        "start": 79,
+        "end": 99
+      },
+      "mode": "motion",
+      "scrollVh": 0.75
+    },
+    {
+      "id": "fast-build",
+      "label": "Fast build",
+      "desktop": {
+        "start": 88,
+        "end": 132
+      },
+      "mobile": {
+        "start": 100,
+        "end": 127
+      },
+      "mode": "motion+hold",
+      "scrollVh": 1.5
+    },
+    {
+      "id": "delivery",
+      "label": "Delivery",
+      "desktop": {
+        "start": 133,
+        "end": 150
+      },
+      "mobile": {
+        "start": 128,
+        "end": 150
+      },
+      "mode": "motion",
+      "scrollVh": 1
+    },
+    {
+      "id": "growth-win",
+      "label": "Growth and win",
+      "desktop": {
+        "start": 151,
+        "end": 180
+      },
+      "mobile": {
+        "start": 151,
+        "end": 180
+      },
+      "mode": "motion then end hold",
+      "scrollVh": 1.75
+    }
+  ]
+}

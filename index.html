@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Tribe Maker | Scroll Story Prototype</title>
+<meta name="description" content="Prototype of the scroll-driven WebP story homepage for The Tribe Maker. Draft copy for review.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Sora:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>
+(function(){var d=document,r=d.documentElement;r.classList.add("fonts-pending");var done=false;function go(){if(done)return;done=true;r.classList.remove("fonts-pending");}
+try{var t=setTimeout(go,2500);Promise.all([d.fonts.load("600 1em Sora"),d.fonts.load("400 1em Sora"),d.fonts.load("500 1em Fraunces"),d.fonts.load("italic 400 1em Fraunces")]).then(function(){return d.fonts.ready}).then(function(){clearTimeout(t);go();},function(){clearTimeout(t);go();});}catch(e){go();}})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="brand" href="https://thetribemaker.com/">
+      <img src="logo-the-tribe-maker.svg" alt="" width="24" height="24">
+      <span class="brand-name">The Tribe Maker</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+<a href="https://thetribemaker.com/">Home</a>
+<a href="https://thetribemaker.com/about">About</a>
+<a href="https://thetribemaker.com/services">Services</a>
+<a href="https://thetribemaker.com/video">Video</a>
+<a href="https://thetribemaker.com/work">Work</a>
+<a href="https://thetribemaker.com/monthly-plans">Monthly Plans</a>
+<a href="https://thetribemaker.com/blog">Blog</a>
+<a href="https://thetribemaker.com/contact">Contact</a>
+    </nav>
+    <div class="header-actions">
+      <a class="header-cta" href="http://meetwithmikemontes.com" target="_blank" rel="noopener noreferrer">Book a Strategy Call</a>
+      <details class="menu">
+        <summary aria-label="Menu"><span class="menu-bars" aria-hidden="true"></span></summary>
+        <div class="menu-panel">
+<a href="https://thetribemaker.com/">Home</a>
+<a href="https://thetribemaker.com/about">About</a>
+<a href="https://thetribemaker.com/services">Services</a>
+<a href="https://thetribemaker.com/video">Video</a>
+<a href="https://thetribemaker.com/work">Work</a>
+<a href="https://thetribemaker.com/monthly-plans">Monthly Plans</a>
+<a href="https://thetribemaker.com/blog">Blog</a>
+<a href="https://thetribemaker.com/contact">Contact</a>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+
+<main>
+<div id="story">
+  <section class="motion" aria-label="How a project with The Tribe Maker unfolds">
+    <div class="runway" data-story-runway style="--story-travel:900vh">
+      <div class="stage" data-story-stage>
+        <div class="frame" data-story-frame>
+          <canvas class="canvas" aria-hidden="true"></canvas>
+          <picture class="poster">
+<source media="(max-width: 767px), (orientation: portrait) and (max-width: 1023px), (max-aspect-ratio: 1/1)" srcset="story/mobile/poster.webp" type="image/webp">
+<img src="story/desktop/poster.webp" alt="" width="1280" height="720" decoding="async" fetchpriority="high" loading="eager">
+</picture>
+          <div class="scrim" aria-hidden="true"></div>
+          <div class="beat" data-beat="need" data-active="false" aria-hidden="true" inert style="opacity:0">
+            <div class="card">
+<p class="kicker">01</p>
+<h2>Your calendar should not look like this.</h2>
+<p class="body">Great business, empty schedule. You need more of the right clients, not more guesswork.</p>
+            </div>
+          </div>
+          <div class="beat" data-beat="reach-out" data-active="false" aria-hidden="true" inert style="opacity:0">
+            <div class="card">
+<p class="kicker">02</p>
+<h2>Start with one short form.</h2>
+<p class="body">Tell The Tribe Maker what you do and who you want to reach. Two minutes, no sales maze.</p>
+<a class="cta" href="https://thetribemaker.com/contact">Start your project</a>
+            </div>
+          </div>
+          <div class="beat" data-beat="response-scope" data-active="false" aria-hidden="true" inert style="opacity:0">
+            <div class="card">
+<p class="kicker">03</p>
+<h2>We text back fast. With real questions.</h2>
+<p class="body">Pages, goals, timeline, budget. Clear scope in one quick conversation.</p>
+            </div>
+          </div>
+          <div class="beat" data-beat="fast-build" data-active="false" aria-hidden="true" inert style="opacity:0">
+            <div class="card">
+<p class="kicker">04</p>
+<h2>A dedicated builder, locked in on your site.</h2>
+<p class="body">One programmer, one project, built fast on a proven system.</p>
+            </div>
+          </div>
+          <div class="beat" data-beat="delivery" data-active="false" aria-hidden="true" inert style="opacity:0">
+            <div class="card">
+<p class="kicker">05</p>
+<h2>&quot;Your new site is ready.&quot;</h2>
+<p class="body">Delivered to your inbox, reviewed with you, launched when you say go.</p>
+            </div>
+          </div>
+          <div class="beat" data-beat="growth-win" data-active="false" aria-hidden="true" inert style="opacity:0">
+            <div class="card">
+<p class="kicker">06</p>
+<h2>Then the calendar fills up.</h2>
+<p class="body">New customers, more calls, revenue moving the right way.</p>
+<a class="cta" href="https://thetribemaker.com/contact">Build my site</a>
+            </div>
+          </div>
+          <a class="skip" href="#home-hero">Skip story</a>
+          <div class="progress" aria-hidden="true"><span></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="static" aria-label="How a project with The Tribe Maker unfolds">
+    <div class="static-inner">
+      <p class="static-kicker">How a project unfolds</p>
+      <div class="visual">
+        <picture class="visual-img">
+<source media="(max-width: 767px), (orientation: portrait) and (max-width: 1023px), (max-aspect-ratio: 1/1)" srcset="story/mobile/poster.webp" type="image/webp">
+<img src="story/desktop/poster.webp" alt="" width="1280" height="720" decoding="async" fetchpriority="low" loading="lazy">
+</picture>
+      </div>
+      <ol class="stack">
+        <li class="static-card">
+<p class="kicker">01</p>
+<h2>Your calendar should not look like this.</h2>
+<p class="body">Great business, empty schedule. You need more of the right clients, not more guesswork.</p>
+        </li>
+        <li class="static-card">
+<p class="kicker">02</p>
+<h2>Start with one short form.</h2>
+<p class="body">Tell The Tribe Maker what you do and who you want to reach. Two minutes, no sales maze.</p>
+<a class="cta" href="https://thetribemaker.com/contact">Start your project</a>
+        </li>
+        <li class="static-card">
+<p class="kicker">03</p>
+<h2>We text back fast. With real questions.</h2>
+<p class="body">Pages, goals, timeline, budget. Clear scope in one quick conversation.</p>
+        </li>
+        <li class="static-card">
+<p class="kicker">04</p>
+<h2>A dedicated builder, locked in on your site.</h2>
+<p class="body">One programmer, one project, built fast on a proven system.</p>
+        </li>
+        <li class="static-card">
+<p class="kicker">05</p>
+<h2>&quot;Your new site is ready.&quot;</h2>
+<p class="body">Delivered to your inbox, reviewed with you, launched when you say go.</p>
+        </li>
+        <li class="static-card">
+<p class="kicker">06</p>
+<h2>Then the calendar fills up.</h2>
+<p class="body">New customers, more calls, revenue moving the right way.</p>
+<a class="cta" href="https://thetribemaker.com/contact">Build my site</a>
+        </li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<section id="home-hero" class="cta-section">
+  <div class="cta-inner">
+    <p class="eyebrow">The Tribe Maker &middot; Strategy-led</p>
+    <h1>Ready to build something <em>that actually works?</em></h1>
+    <p class="lede">Let's talk through where your business is now, what needs to change, and how The Tribe Maker can help you create a brand and marketing presence that supports real growth.</p>
+    <a class="cta cta-lg" href="https://thetribemaker.com/contact">Start your project</a>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <div class="brand brand-light">
+      <img src="logo-the-tribe-maker.svg" alt="" width="24" height="24">
+      <span class="brand-name">The Tribe Maker</span>
+    </div>
+    <p>Marketing with purpose. Built for growth.</p>
+    <p class="fine">Prototype for review. Story copy is draft.</p>
+  </div>
+</footer>
+<script src="story.js" defer></script>
+</body>
+</html>
