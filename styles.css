@@ -183,8 +183,8 @@ a:focus-visible, summary:focus-visible { outline: 2px solid var(--hive-blue); ou
 
 .runway {
   position: relative;
-  height: calc(900vh + 100svh);
-  height: calc(var(--story-travel, 900vh) + 100svh);
+  height: calc(520vh + 100svh);
+  height: calc(var(--story-travel, 520vh) + 100svh);
 }
 
 .stage {

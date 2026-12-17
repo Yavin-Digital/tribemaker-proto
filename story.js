@@ -11,19 +11,19 @@
   var FETCH_CONCURRENCY = 6;
   var OVERLAY_ENGAGE = 0.45;
   var FADE_RAMP = 0.08;
-  var TOTAL_SCROLL_VH = 9;
+  var TOTAL_SCROLL_VH = 5.2;
   var FRAME_FIRST = 0;
   var FRAME_LAST = 180;
 
   /* Beats from story/manifest.json with hold and fade windows from PR #44. */
   var BEATS = [
-    { id: "need", scrollVh: 1.25, desktop: { start: 0, end: 14 }, mobile: { start: 0, end: 18 }, hold: { kind: "start", vh: 0.5 }, fade: { "in": 0.1, out: 0.9 } },
-    { id: "reach-out", scrollVh: 1.25, desktop: { start: 15, end: 46 }, mobile: { start: 19, end: 52 }, hold: { kind: "none" }, fade: { "in": 0.12, out: 0.9 } },
-    { id: "response-scope", scrollVh: 1.5, desktop: { start: 47, end: 74 }, mobile: { start: 53, end: 78 }, hold: { kind: "end", vh: 0.4 }, fade: { "in": 0.08, out: 0.98 } },
-    { id: "transition-portal", scrollVh: 0.75, desktop: { start: 75, end: 87 }, mobile: { start: 79, end: 99 }, hold: { kind: "none" }, fade: null },
-    { id: "fast-build", scrollVh: 1.5, desktop: { start: 88, end: 132 }, mobile: { start: 100, end: 127 }, hold: { kind: "mid", vh: 0.35 }, fade: { "in": 0.12, out: 0.9 } },
-    { id: "delivery", scrollVh: 1, desktop: { start: 133, end: 150 }, mobile: { start: 128, end: 150 }, hold: { kind: "none" }, fade: { "in": 0.5, out: 0.98 } },
-    { id: "growth-win", scrollVh: 1.75, desktop: { start: 151, end: 180 }, mobile: { start: 151, end: 180 }, hold: { kind: "end", vh: 0.5 }, fade: { "in": 0.28, out: 1 } }
+    { id: "need", scrollVh: 0.72, desktop: { start: 0, end: 14 }, mobile: { start: 0, end: 18 }, hold: { kind: "start", vh: 0.04 }, fade: { "in": 0.1, out: 0.9 } },
+    { id: "reach-out", scrollVh: 0.72, desktop: { start: 15, end: 46 }, mobile: { start: 19, end: 52 }, hold: { kind: "none" }, fade: { "in": 0.12, out: 0.9 } },
+    { id: "response-scope", scrollVh: 0.87, desktop: { start: 47, end: 74 }, mobile: { start: 53, end: 78 }, hold: { kind: "end", vh: 0.2 }, fade: { "in": 0.08, out: 0.98 } },
+    { id: "transition-portal", scrollVh: 0.43, desktop: { start: 75, end: 87 }, mobile: { start: 79, end: 99 }, hold: { kind: "none" }, fade: null },
+    { id: "fast-build", scrollVh: 0.87, desktop: { start: 88, end: 132 }, mobile: { start: 100, end: 127 }, hold: { kind: "mid", vh: 0.18 }, fade: { "in": 0.12, out: 0.9 } },
+    { id: "delivery", scrollVh: 0.58, desktop: { start: 133, end: 150 }, mobile: { start: 128, end: 150 }, hold: { kind: "none" }, fade: { "in": 0.4, out: 0.98 } },
+    { id: "growth-win", scrollVh: 1.01, desktop: { start: 151, end: 180 }, mobile: { start: 151, end: 180 }, hold: { kind: "end", vh: 0.25 }, fade: { "in": 0.28, out: 1 } }
   ];
 
   function clamp(v, min, max) {
@@ -370,14 +370,15 @@
      Drives the real page scroll with requestAnimationFrame, so the scrubber, overlays
      and native scrolling stay one system. Any manual input cancels immediately. */
   var SEGMENTS = [
-    { start: 0, end: 1.25, sweet: 0.45 },
-    { start: 1.25, end: 2.5, sweet: 1.85 },
-    { start: 2.5, end: 4.75, sweet: 3.7 },
-    { start: 4.75, end: 6.25, sweet: 5.5 },
-    { start: 6.25, end: 7.25, sweet: 6.99 },
-    { start: 7.25, end: 9, sweet: 9 }
+    { start: 0, end: 0.72, sweet: 0.2 },
+    { start: 0.72, end: 1.44, sweet: 1.07 },
+    { start: 1.44, end: 2.74, sweet: 2.16 },
+    { start: 2.74, end: 3.61, sweet: 3.18 },
+    { start: 3.61, end: 4.19, sweet: 4.04 },
+    { start: 4.19, end: 5.2, sweet: 5.2 }
   ];
-  var FULL_RUN_MS = 25000;
+  var FULL_RUN_MS = 12000;
+  var REWIND_MS = 600;
   var END_EPS = 0.01;
   var SCROLL_KEYS = { PageUp: 1, PageDown: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Home: 1, End: 1, " ": 1, Spacebar: 1 };
 
@@ -431,12 +432,12 @@
       scheduleUi();
     }
 
-    function seek(target, onDone) {
+    function seek(target, onDone, fixedMs) {
       if (anim) window.cancelAnimationFrame(anim);
       var from = posVh();
       var distance = Math.abs(target - from);
       if (distance < 0.002) { setY(yFor(target)); if (onDone) onDone(); else cancel(); return; }
-      var duration = Math.min(2400, Math.max(650, 500 + distance * 450));
+      var duration = fixedMs || Math.min(950, 520 + distance * 85);
       var t0 = 0;
       mode = "seek";
       lastSet = Math.round(window.scrollY);
@@ -460,7 +461,7 @@
       var pos = posVh();
       if (pos >= TOTAL_SCROLL_VH - END_EPS) {
         playIntent = true;
-        seek(0, play);
+        seek(0, play, REWIND_MS);
         scheduleUi();
         return;
       }
@@ -477,8 +478,8 @@
         if (!started) { started = now; last = now; }
         var dt = Math.min(now - last, 50);
         last = now;
-        var ramp = Math.min(1, (now - started) / 450);
-        pos = Math.min(TOTAL_SCROLL_VH, pos + dt * speed * (0.15 + 0.85 * ramp));
+        var ramp = Math.min(1, (now - started) / 180);
+        pos = Math.min(TOTAL_SCROLL_VH, pos + dt * speed * (0.8 + 0.2 * ramp));
         setY(yFor(pos));
         if (pos >= TOTAL_SCROLL_VH) {
           anim = 0;
