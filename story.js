@@ -667,6 +667,7 @@
     var playLabel = bar.querySelector(".sc-play-label");
     var prevBtn = bar.querySelector('[data-sc="prev"]');
     var nextBtn = bar.querySelector('[data-sc="next"]');
+    var barSkip = bar.querySelector(".sc-skip");
     var steps = bar.querySelectorAll(".sc-step");
     var fills = bar.querySelectorAll(".sc-fill");
     var mode = "idle";
@@ -826,8 +827,12 @@
           else steps[j].removeAttribute("aria-current");
         }
         var lost = (seg === 0 && document.activeElement === prevBtn) || (seg === SEGMENTS.length - 1 && document.activeElement === nextBtn);
+        var atEnd = seg === SEGMENTS.length - 1;
+        /* Mobile polish: the dock's Skip story is redundant on Beat 06, so hide it there (never strand focus on it). */
+        if (barSkip && atEnd && document.activeElement === barSkip) lost = true;
+        bar.dataset.atEnd = atEnd ? "true" : "false";
         prevBtn.disabled = seg === 0;
-        nextBtn.disabled = seg === SEGMENTS.length - 1;
+        nextBtn.disabled = atEnd;
         if (lost) playBtn.focus({ preventScroll: true });
       }
       var state = mode === "play" || playIntent ? "pause" : pos >= TOTAL_SCROLL_VH - END_EPS ? "replay" : "play";

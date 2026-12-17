@@ -895,3 +895,27 @@ button.cta { -webkit-appearance: none; appearance: none; border: 0; cursor: poin
   .theater-panel { margin: 0 0 auto; }
 }
 .static-intro h1:focus { outline: none; }
+
+/* Mobile polish (Mike, 2026-12-17)
+   1. Six equal progress segments: every beat gets the same width (min 48px tap target).
+   2. .cta-ghost keeps its 1.5px border: button.cta { border: 0 } (0,1,1) was beating .cta-ghost (0,1,0).
+   3. Lighter mobile dock: no 3px honey progress line under it (the segment fills already show progress),
+      tighter padding, and no redundant Skip story on Beat 06. */
+.sc-steps li { flex: 1 1 0; min-width: 48px; }
+button.cta.cta-ghost, .cta-ghost { border: 1.5px solid var(--ink); background: transparent; color: var(--ink); }
+button.cta.cta-ghost:hover, .cta-ghost:hover { background: var(--ink); color: var(--cream); box-shadow: none; }
+.theater button.cta.cta-ghost, .theater .cta-ghost { border-color: rgba(250, 246, 238, 0.7); color: var(--cream); }
+.theater button.cta.cta-ghost:hover, .theater .cta-ghost:hover { background: var(--cream); color: var(--ink); }
+[data-story-controls][data-at-end="true"] .sc-skip { display: none; }
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1023px), (max-aspect-ratio: 1/1) {
+  .progress { display: none; }
+  .story-controls { padding: 2px 4px; gap: 0 6px; bottom: 8px; }
+  .sc-steps li { flex: 1 1 0; min-width: 48px; }
+}
+@media (max-width: 359px) {
+  /* 320px phones: Prev / Play / Next and Skip story share one row, so the dock is two rows on every beat
+     (no height change when Skip story hides on Beat 06, CLS 0). Every target stays >= 48px. */
+  .sc-buttons { gap: 0; }
+  .sc-play { gap: 0.3rem; padding: 0 10px 0 8px; }
+  .sc-skip { padding: 0 0.6rem; }
+}
