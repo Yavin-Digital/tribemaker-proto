@@ -174,13 +174,13 @@
 
   function mount(m) {
     /* Reduced motion: stacked fallback, zero frame requests. */
-    if (window.matchMedia(REDUCED_MOTION_MQ).matches) return function () {};
+    if (window.matchMedia(REDUCED_MOTION_MQ).matches) return null;
 
     /* Orientation is decided once, before any frame request. */
     var orientation = window.matchMedia(STORY_MOBILE_MQ).matches ? "mobile" : "desktop";
 
     var context = m.canvas.getContext("2d", { alpha: false });
-    if (!context || typeof createImageBitmap !== "function") return function () {};
+    if (!context || typeof createImageBitmap !== "function") return null;
 
     var cache = new BitmapLru(BITMAP_CACHE_MAX);
     var inflight = new Map();
@@ -365,6 +365,217 @@
     };
   }
 
+
+  /* Story controls: Play / Pause / Replay, Previous / Next, and beat steps.
+     Drives the real page scroll with requestAnimationFrame, so the scrubber, overlays
+     and native scrolling stay one system. Any manual input cancels immediately. */
+  var SEGMENTS = [
+    { start: 0, end: 1.25, sweet: 0.45 },
+    { start: 1.25, end: 2.5, sweet: 1.85 },
+    { start: 2.5, end: 4.75, sweet: 3.7 },
+    { start: 4.75, end: 6.25, sweet: 5.5 },
+    { start: 6.25, end: 7.25, sweet: 6.99 },
+    { start: 7.25, end: 9, sweet: 9 }
+  ];
+  var FULL_RUN_MS = 25000;
+  var END_EPS = 0.01;
+  var SCROLL_KEYS = { PageUp: 1, PageDown: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Home: 1, End: 1, " ": 1, Spacebar: 1 };
+
+  function initControls(runway, stage, bar) {
+    var playBtn = bar.querySelector('[data-sc="play"]');
+    var playLabel = bar.querySelector(".sc-play-label");
+    var prevBtn = bar.querySelector('[data-sc="prev"]');
+    var nextBtn = bar.querySelector('[data-sc="next"]');
+    var steps = bar.querySelectorAll(".sc-step");
+    var fills = bar.querySelectorAll(".sc-fill");
+    var mode = "idle";
+    var playIntent = false;
+    var anim = 0;
+    var lastSet = -1;
+    var uiRaf = 0;
+    var shownState = "";
+    var shownStep = -1;
+
+    function geometry() {
+      var top = runway.getBoundingClientRect().top + window.scrollY;
+      var travel = runway.offsetHeight - stage.offsetHeight;
+      return { top: top, travel: Math.max(travel, 1) };
+    }
+    function posVh() {
+      var g = geometry();
+      return clamp((window.scrollY - g.top) / g.travel) * TOTAL_SCROLL_VH;
+    }
+    function yFor(vh) {
+      var g = geometry();
+      return g.top + (clamp(vh, 0, TOTAL_SCROLL_VH) / TOTAL_SCROLL_VH) * g.travel;
+    }
+    function setY(y) {
+      y = Math.round(y);
+      lastSet = y;
+      try { window.scrollTo({ top: y, left: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, y); }
+    }
+    function userMoved() {
+      return lastSet >= 0 && Math.abs(window.scrollY - lastSet) > 3;
+    }
+    function segmentAt(vh) {
+      for (var i = 0; i < SEGMENTS.length; i += 1) if (vh < SEGMENTS[i].end) return i;
+      return SEGMENTS.length - 1;
+    }
+
+    function cancel() {
+      if (anim) window.cancelAnimationFrame(anim);
+      anim = 0;
+      mode = "idle";
+      playIntent = false;
+      lastSet = -1;
+      scheduleUi();
+    }
+
+    function seek(target, onDone) {
+      if (anim) window.cancelAnimationFrame(anim);
+      var from = posVh();
+      var distance = Math.abs(target - from);
+      if (distance < 0.002) { setY(yFor(target)); if (onDone) onDone(); else cancel(); return; }
+      var duration = Math.min(2400, Math.max(650, 500 + distance * 450));
+      var t0 = 0;
+      mode = "seek";
+      lastSet = Math.round(window.scrollY);
+      scheduleUi();
+      var step = function (now) {
+        if (mode !== "seek") return;
+        if (userMoved()) { cancel(); return; }
+        if (!t0) t0 = now;
+        var t = clamp((now - t0) / duration);
+        var e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        setY(yFor(from + (target - from) * e));
+        if (t < 1) { anim = window.requestAnimationFrame(step); return; }
+        anim = 0;
+        if (onDone) onDone(); else { mode = "idle"; lastSet = -1; scheduleUi(); }
+      };
+      anim = window.requestAnimationFrame(step);
+    }
+
+    function play() {
+      if (anim) window.cancelAnimationFrame(anim);
+      var pos = posVh();
+      if (pos >= TOTAL_SCROLL_VH - END_EPS) {
+        playIntent = true;
+        seek(0, play);
+        scheduleUi();
+        return;
+      }
+      mode = "play";
+      playIntent = true;
+      lastSet = Math.round(window.scrollY);
+      var speed = TOTAL_SCROLL_VH / FULL_RUN_MS;
+      var started = 0;
+      var last = 0;
+      scheduleUi();
+      var step = function (now) {
+        if (mode !== "play") return;
+        if (userMoved()) { cancel(); return; }
+        if (!started) { started = now; last = now; }
+        var dt = Math.min(now - last, 50);
+        last = now;
+        var ramp = Math.min(1, (now - started) / 450);
+        pos = Math.min(TOTAL_SCROLL_VH, pos + dt * speed * (0.15 + 0.85 * ramp));
+        setY(yFor(pos));
+        if (pos >= TOTAL_SCROLL_VH) {
+          anim = 0;
+          mode = "idle";
+          playIntent = false;
+          lastSet = -1;
+          scheduleUi();
+          return;
+        }
+        anim = window.requestAnimationFrame(step);
+      };
+      anim = window.requestAnimationFrame(step);
+    }
+
+    function updateUi() {
+      uiRaf = 0;
+      if (bar.dataset.mode !== mode) bar.dataset.mode = mode;
+      var pos = posVh();
+      var seg = segmentAt(pos);
+      for (var i = 0; i < fills.length; i += 1) {
+        var s = SEGMENTS[i];
+        var f = clamp((pos - s.start) / (s.end - s.start));
+        var v = f.toFixed(3);
+        if (fills[i].dataset.v !== v) { fills[i].dataset.v = v; fills[i].style.transform = "scaleX(" + v + ")"; }
+      }
+      if (seg !== shownStep) {
+        shownStep = seg;
+        for (var j = 0; j < steps.length; j += 1) {
+          if (j === seg) steps[j].setAttribute("aria-current", "step");
+          else steps[j].removeAttribute("aria-current");
+        }
+        prevBtn.disabled = seg === 0;
+        nextBtn.disabled = seg === SEGMENTS.length - 1;
+      }
+      var state = mode === "play" || playIntent ? "pause" : pos >= TOTAL_SCROLL_VH - END_EPS ? "replay" : "play";
+      if (state !== shownState) {
+        shownState = state;
+        var text = state === "pause" ? "Pause" : state === "replay" ? "Replay" : "Play";
+        playBtn.dataset.state = state;
+        playLabel.textContent = text;
+        playBtn.setAttribute("aria-label", text + " story");
+        playBtn.setAttribute("aria-pressed", state === "pause" ? "true" : "false");
+      }
+    }
+    function scheduleUi() {
+      if (!uiRaf) uiRaf = window.requestAnimationFrame(updateUi);
+    }
+
+    playBtn.addEventListener("click", function () {
+      if (mode === "play" || playIntent) cancel();
+      else play();
+    });
+    prevBtn.addEventListener("click", function () {
+      var pos = posVh();
+      var target = null;
+      for (var i = SEGMENTS.length - 1; i >= 0; i -= 1) if (SEGMENTS[i].sweet < pos - 0.05) { target = SEGMENTS[i].sweet; break; }
+      if (target === null) target = SEGMENTS[0].sweet;
+      playIntent = false;
+      seek(target);
+    });
+    nextBtn.addEventListener("click", function () {
+      var pos = posVh();
+      var target = null;
+      for (var i = 0; i < SEGMENTS.length; i += 1) if (SEGMENTS[i].sweet > pos + 0.05) { target = SEGMENTS[i].sweet; break; }
+      if (target === null) target = SEGMENTS[SEGMENTS.length - 1].sweet;
+      playIntent = false;
+      seek(target);
+    });
+    for (var k = 0; k < steps.length; k += 1) {
+      (function (index) {
+        steps[index].addEventListener("click", function () {
+          playIntent = false;
+          seek(SEGMENTS[index].sweet);
+        });
+      })(k);
+    }
+
+    var inBar = function (target) { return !!(target && target.closest && target.closest("[data-story-controls]")); };
+    var yieldNow = function () { if (mode !== "idle" || playIntent) cancel(); };
+    window.addEventListener("wheel", yieldNow, { passive: true });
+    window.addEventListener("touchstart", function (e) { if (!inBar(e.target)) yieldNow(); }, { passive: true });
+    window.addEventListener("touchmove", function (e) { if (!inBar(e.target)) yieldNow(); }, { passive: true });
+    window.addEventListener("keydown", function (e) {
+      if (!SCROLL_KEYS[e.key]) return;
+      if ((e.key === " " || e.key === "Spacebar") && e.target && e.target.closest && e.target.closest("button, a")) return;
+      yieldNow();
+    });
+    window.addEventListener("mousedown", function (e) {
+      if (e.clientX >= document.documentElement.clientWidth || e.clientY >= document.documentElement.clientHeight) yieldNow();
+    });
+    window.addEventListener("scroll", scheduleUi, { passive: true });
+    window.addEventListener("resize", scheduleUi, { passive: true });
+
+    bar.hidden = false;
+    updateUi();
+  }
+
   var runway = document.querySelector("[data-story-runway]");
   var stage = document.querySelector("[data-story-stage]");
   var frame = document.querySelector("[data-story-frame]");
@@ -376,5 +587,7 @@
   var nodes = frame.querySelectorAll(".beat[data-beat]");
   for (var n = 0; n < nodes.length; n += 1) beats.set(nodes[n].getAttribute("data-beat"), nodes[n]);
 
-  mount({ runway: runway, stage: stage, frame: frame, canvas: canvas, progress: progress, beats: beats });
+  var unmount = mount({ runway: runway, stage: stage, frame: frame, canvas: canvas, progress: progress, beats: beats });
+  var bar = frame.querySelector("[data-story-controls]");
+  if (unmount && bar) initControls(runway, stage, bar);
 })();
