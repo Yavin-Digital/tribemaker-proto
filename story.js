@@ -511,8 +511,10 @@
           if (j === seg) steps[j].setAttribute("aria-current", "step");
           else steps[j].removeAttribute("aria-current");
         }
+        var lost = (seg === 0 && document.activeElement === prevBtn) || (seg === SEGMENTS.length - 1 && document.activeElement === nextBtn);
         prevBtn.disabled = seg === 0;
         nextBtn.disabled = seg === SEGMENTS.length - 1;
+        if (lost) playBtn.focus({ preventScroll: true });
       }
       var state = mode === "play" || playIntent ? "pause" : pos >= TOTAL_SCROLL_VH - END_EPS ? "replay" : "play";
       if (state !== shownState) {
@@ -521,7 +523,6 @@
         playBtn.dataset.state = state;
         playLabel.textContent = text;
         playBtn.setAttribute("aria-label", text + " story");
-        playBtn.setAttribute("aria-pressed", state === "pause" ? "true" : "false");
       }
     }
     function scheduleUi() {
@@ -577,6 +578,15 @@
     updateUi();
   }
 
+  /* Header menu: Escape and outside taps close it. */
+  var menu = document.querySelector("details.menu");
+  if (menu) {
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && menu.open) { menu.open = false; var sm = menu.querySelector("summary"); if (sm) sm.focus(); }
+    });
+    document.addEventListener("click", function (e) { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  }
+
   var runway = document.querySelector("[data-story-runway]");
   var stage = document.querySelector("[data-story-stage]");
   var frame = document.querySelector("[data-story-frame]");
@@ -588,7 +598,85 @@
   var nodes = frame.querySelectorAll(".beat[data-beat]");
   for (var n = 0; n < nodes.length; n += 1) beats.set(nodes[n].getAttribute("data-beat"), nodes[n]);
 
-  var unmount = mount({ runway: runway, stage: stage, frame: frame, canvas: canvas, progress: progress, beats: beats });
   var bar = frame.querySelector("[data-story-controls]");
-  if (unmount && bar) initControls(runway, stage, bar);
+  var root = document.documentElement;
+  var mqOrient = window.matchMedia(STORY_MOBILE_MQ);
+  var mqReduce = window.matchMedia(REDUCED_MOTION_MQ);
+  var unmount = null;
+  var mountedAs = "";
+  var controlsReady = false;
+  var lastProgress = 0;
+  var everMounted = false;
+  var vpKey = "";
+  function viewportKey() { return window.innerWidth + "x" + window.innerHeight; }
+
+  function storyProgress() {
+    var travel = runway.offsetHeight - stage.offsetHeight;
+    return travel <= 0 ? 0 : clamp(-runway.getBoundingClientRect().top / travel);
+  }
+
+  /* Every copy card must fit inside the frame, above the controls bar, and on phones in
+     the top 60% so it leaves the action visible. If it cannot (large text, short or
+     landscape screens), use the stacked fallback instead of clipping the copy. */
+  function cardsFit() {
+    var fh = frame.clientHeight;
+    if (fh < 2) return true;
+    var wasHidden = bar ? bar.hidden : true;
+    if (bar) bar.hidden = false;
+    var barTop = bar ? bar.offsetTop : fh;
+    frame.style.setProperty("--bar-space", Math.max(0, fh - barTop) + "px");
+    var limit = Math.min(mqOrient.matches ? fh * 0.6 : fh, barTop - 8);
+    var ok = true;
+    beats.forEach(function (node) {
+      var card = node.querySelector(".card");
+      if (!card) return;
+      var top = node.offsetTop + card.offsetTop;
+      if (top < 0 || top + card.offsetHeight > limit) ok = false;
+    });
+    if (bar) bar.hidden = wasHidden;
+    return ok;
+  }
+
+  function apply() {
+    var wasMounted = !!unmount;
+    root.classList.remove("story-fallback");
+    var reduce = mqReduce.matches;
+    var fits = reduce || cardsFit();
+    if (!fits) root.classList.add("story-fallback");
+    var want = !reduce && fits;
+    var as = mqOrient.matches ? "mobile" : "desktop";
+    if (unmount && (!want || as !== mountedAs)) {
+      unmount();
+      unmount = null;
+      frame.classList.remove("painted");
+      delete frame.dataset.drawn;
+      var staticEl = document.querySelector(".static");
+      if (!want && staticEl && lastProgress > 0 && lastProgress < 1) {
+        window.scrollTo(0, Math.round(staticEl.getBoundingClientRect().top + window.scrollY));
+      }
+    }
+    if (want && !unmount) {
+      unmount = mount({ runway: runway, stage: stage, frame: frame, canvas: canvas, progress: progress, beats: beats });
+      mountedAs = as;
+      if (unmount) everMounted = true;
+      if (unmount && bar && !controlsReady) { initControls(runway, stage, bar); controlsReady = true; }
+      if (unmount && everMounted && lastProgress > 0) {
+        var travel = runway.offsetHeight - stage.offsetHeight;
+        window.scrollTo(0, Math.round(runway.getBoundingClientRect().top + window.scrollY + lastProgress * travel));
+      }
+    }
+    if (bar) bar.hidden = !(unmount && controlsReady);
+    vpKey = viewportKey();
+  }
+
+  function onChange() { apply(); }
+  /* Remember story progress only while the viewport is unchanged, so a rotate restores the same beat. */
+  window.addEventListener("scroll", function () { if (unmount && vpKey === viewportKey()) lastProgress = storyProgress(); }, { passive: true });
+  var resizeTimer = 0;
+  function onResize() { clearTimeout(resizeTimer); resizeTimer = setTimeout(apply, 150); }
+  if (mqOrient.addEventListener) { mqOrient.addEventListener("change", onChange); mqReduce.addEventListener("change", onChange); }
+  window.addEventListener("resize", onResize, { passive: true });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(apply, function () {});
+  setTimeout(apply, 2600);
+  apply();
 })();

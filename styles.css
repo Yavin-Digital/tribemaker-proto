@@ -620,3 +620,37 @@ a:focus-visible, summary:focus-visible { outline: 2px solid var(--hive-blue); ou
 .fonts-pending .story-controls { visibility: hidden; }
 
 .sc-play-label { display: inline-block; width: 3.4rem; text-align: left; }
+
+/* Mobile QA r1 fixes (Mobile Bandit): 48px targets, 16px body, large-text fit, print */
+.site-header-inner { gap: 0.75rem; }
+.brand { min-width: 0; }
+.brand-name { white-space: normal; overflow-wrap: break-word; line-height: 1.05; }
+.header-actions, .menu summary { flex: none; }
+.menu-panel { min-width: min(13rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); max-height: calc(100svh - var(--nav-h) - 1rem); overflow-y: auto; overscroll-behavior: contain; }
+.site-nav a { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 3rem; }
+.cta-inner h1 { font-size: clamp(min(2.25rem, 10.5vw), 6vw, 3.75rem); }
+.site-footer p { font-size: 1rem; }
+.skip, .sc-skip { min-height: 3rem; }
+.beat { height: auto; min-height: 100%; padding-bottom: calc(var(--bar-space, 0px) + 1rem); }
+.sc-btn { width: 48px; height: 48px; }
+.sc-play { height: auto; min-height: 48px; min-width: 0; padding: 0 16px 0 14px; }
+.sc-play-label { width: 4em; }
+.sc-steps li { min-width: 48px; }
+.sc-step { height: auto; min-height: 48px; }
+.sc-num { font-size: 0.75rem; }
+.story-fallback .motion { display: none; }
+.story-fallback .static { display: block; margin-top: calc(var(--nav-h) * -1); padding-top: var(--nav-h); }
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1023px), (max-aspect-ratio: 1/1) {
+  .beat { height: auto; min-height: 40%; padding-bottom: 0.4rem; }
+  .body { font-size: 1rem; line-height: 1.4; }
+  .cta { min-height: 3rem; }
+  .story-controls { width: calc(100% - 12px); padding: 4px; gap: 2px 6px; bottom: 10px; }
+  .sc-steps { padding: 0; gap: 2px; }
+  .sc-steps li { min-width: 48px; }
+}
+@media print {
+  .site-header { position: static; }
+  .motion, .story-controls { display: none !important; }
+  .static { display: block !important; }
+  .cta-section, .site-footer { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
