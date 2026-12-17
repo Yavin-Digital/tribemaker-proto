@@ -10,6 +10,8 @@
   var PREFETCH_BEHIND = 8;
   var FETCH_CONCURRENCY = 6;
   var OVERLAY_ENGAGE = 0.45;
+  var INTRO_FULL_VH = 0.09;
+  var INTRO_GONE_VH = 0.18;
   var FADE_RAMP = 0.08;
   var TOTAL_SCROLL_VH = 5.2;
   var FRAME_FIRST = 0;
@@ -17,7 +19,7 @@
 
   /* Beats from story/manifest.json with hold and fade windows from PR #44. */
   var BEATS = [
-    { id: "need", scrollVh: 0.72, desktop: { start: 0, end: 14 }, mobile: { start: 0, end: 18 }, hold: { kind: "start", vh: 0.04 }, fade: { "in": 0.1, out: 0.9 } },
+    { id: "need", scrollVh: 0.72, desktop: { start: 0, end: 14 }, mobile: { start: 0, end: 18 }, hold: { kind: "start", vh: 0.04 }, fade: { "in": 0.27, out: 0.97 } },
     { id: "reach-out", scrollVh: 0.72, desktop: { start: 15, end: 46 }, mobile: { start: 19, end: 52 }, hold: { kind: "none" }, fade: { "in": 0.12, out: 0.9 } },
     { id: "response-scope", scrollVh: 0.87, desktop: { start: 47, end: 74 }, mobile: { start: 53, end: 78 }, hold: { kind: "end", vh: 0.2 }, fade: { "in": 0.08, out: 0.98 } },
     { id: "transition-portal", scrollVh: 0.43, desktop: { start: 75, end: 87 }, mobile: { start: 79, end: 99 }, hold: { kind: "none" }, fade: null },
@@ -301,6 +303,30 @@
       for (s = 1; s <= PREFETCH_BEHIND; s += 1) requestIndex(frame - s, false);
     }
 
+    /* Opening intro: full at scroll 0, gone by 0.18vh, before Beat 1 copy starts at 0.194vh. */
+    function applyIntro(vh) {
+      var node = m.intro;
+      if (!node) return;
+      var op = vh <= INTRO_FULL_VH ? 1 : vh >= INTRO_GONE_VH ? 0 : 1 - (vh - INTRO_FULL_VH) / (INTRO_GONE_VH - INTRO_FULL_VH);
+      var rounded = op.toFixed(3);
+      if (node.dataset.shown !== rounded) { node.dataset.shown = rounded; node.style.opacity = rounded; }
+      var flag = op >= OVERLAY_ENGAGE ? "true" : "false";
+      if (node.getAttribute("data-active") === flag) return;
+      node.setAttribute("data-active", flag);
+      if (flag === "true") {
+        node.setAttribute("aria-hidden", "false");
+        node.removeAttribute("inert");
+      } else {
+        var hadFocus = node.contains(document.activeElement);
+        node.setAttribute("aria-hidden", "true");
+        node.setAttribute("inert", "");
+        if (hadFocus) {
+          var pb = document.querySelector('[data-sc="play"]');
+          if (pb) pb.focus({ preventScroll: true });
+        }
+      }
+    }
+
     function tick() {
       raf = 0;
       if (cancelled) return;
@@ -314,6 +340,7 @@
       m.frame.dataset.beat = sample.beat.id;
       m.progress.style.transform = "scaleX(" + progress.toFixed(4) + ")";
       applyOverlays(sample.beat.id, sample.opacity);
+      applyIntro(progress * TOTAL_SCROLL_VH);
 
       var hit = cache.closest(sample.frame);
       if (hit) {
@@ -370,7 +397,7 @@
      Drives the real page scroll with requestAnimationFrame, so the scrubber, overlays
      and native scrolling stay one system. Any manual input cancels immediately. */
   var SEGMENTS = [
-    { start: 0, end: 0.72, sweet: 0.2 },
+    { start: 0, end: 0.72, sweet: 0.42 },
     { start: 0.72, end: 1.44, sweet: 1.07 },
     { start: 1.44, end: 2.74, sweet: 2.16 },
     { start: 2.74, end: 3.61, sweet: 3.18 },
@@ -576,6 +603,7 @@
 
     bar.hidden = false;
     updateUi();
+    return { play: play };
   }
 
   /* Header menu: Escape and outside taps close it. */
@@ -594,6 +622,8 @@
   var progress = frame && frame.querySelector(".progress > span");
   if (!runway || !stage || !frame || !canvas || !progress) return;
 
+  var intro = frame.querySelector("[data-intro]");
+  var controlsApi = null;
   var beats = new Map();
   var nodes = frame.querySelectorAll(".beat[data-beat]");
   for (var n = 0; n < nodes.length; n += 1) beats.set(nodes[n].getAttribute("data-beat"), nodes[n]);
@@ -633,6 +663,13 @@
       var top = node.offsetTop + card.offsetTop;
       if (top < 0 || top + card.offsetHeight > limit) ok = false;
     });
+    if (intro) {
+      var ic = intro.querySelector(".card");
+      if (ic) {
+        var itop = intro.offsetTop + ic.offsetTop;
+        if (itop < 0 || itop + ic.offsetHeight > limit || ic.scrollWidth > ic.clientWidth + 1) ok = false;
+      }
+    }
     if (bar) bar.hidden = wasHidden;
     return ok;
   }
@@ -656,10 +693,10 @@
       }
     }
     if (want && !unmount) {
-      unmount = mount({ runway: runway, stage: stage, frame: frame, canvas: canvas, progress: progress, beats: beats });
+      unmount = mount({ runway: runway, stage: stage, frame: frame, canvas: canvas, progress: progress, beats: beats, intro: intro });
       mountedAs = as;
       if (unmount) everMounted = true;
-      if (unmount && bar && !controlsReady) { initControls(runway, stage, bar); controlsReady = true; }
+      if (unmount && bar && !controlsReady) { controlsApi = initControls(runway, stage, bar); controlsReady = true; }
       if (unmount && everMounted && lastProgress > 0) {
         var travel = runway.offsetHeight - stage.offsetHeight;
         window.scrollTo(0, Math.round(runway.getBoundingClientRect().top + window.scrollY + lastProgress * travel));
@@ -679,4 +716,24 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(apply, function () {});
   setTimeout(apply, 2600);
   apply();
+
+  /* Intro actions: Watch starts Play; Skip glides past the story to the CTA section. */
+  var watchBtn = frame.querySelector("[data-intro-watch]");
+  var skipLink = frame.querySelector("[data-intro-skip]");
+  if (watchBtn) {
+    watchBtn.addEventListener("click", function () {
+      if (controlsApi) controlsApi.play();
+    });
+  }
+  if (skipLink) {
+    skipLink.addEventListener("click", function (e) {
+      var target = document.getElementById("home-hero");
+      if (!target) return;
+      e.preventDefault();
+      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ behavior: mqReduce.matches ? "auto" : "smooth", block: "start" });
+      if (history.replaceState) history.replaceState(null, "", "#home-hero");
+    });
+  }
 })();
