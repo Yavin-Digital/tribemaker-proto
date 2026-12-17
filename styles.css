@@ -885,3 +885,13 @@ button.cta { -webkit-appearance: none; appearance: none; border: 0; cursor: poin
 /* Mobile QA r3: reserve the desktop controls-bar space before story.js runs, so the
    centred scroll-0 intro card does not jump up when --bar-space is first set (CLS 0). */
 .frame { --bar-space: calc(1.75rem + 49px); }
+
+/* Mobile QA r4: never clip the theater. If the player + buttons are taller than the screen
+   (landscape phones at 150/200% text) the theater scrolls; Close stays pinned. */
+.theater { align-items: flex-start; overflow-y: auto; }
+.theater-panel { margin: auto 0; }
+.theater-close, .theater-backdrop { position: fixed; }
+@media (max-width: 767px), (orientation: portrait) and (max-width: 1023px), (max-aspect-ratio: 1/1) {
+  .theater-panel { margin: 0 0 auto; }
+}
+.static-intro h1:focus { outline: none; }

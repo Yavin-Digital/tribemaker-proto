@@ -555,6 +555,8 @@
       opener = opts.opener || document.activeElement;
       var phone = window.matchMedia("(max-width: 767px)").matches;
       var src = phone ? VIDEO_720 : VIDEO_1080;
+      /* Mobile QA r4: poster and video load only when the theater opens (no third-party bytes on page load). */
+      if (!video.getAttribute("poster") && video.dataset.poster) video.setAttribute("poster", video.dataset.poster);
       if (video.getAttribute("src") !== src) { video.setAttribute("src", src); }
       if (opts.auto) { try { video.currentTime = 0; } catch (e) {} }
       note.hidden = true;
@@ -601,12 +603,14 @@
     replayBtn.addEventListener("click", function () {
       api.close(false);
       if (controlsApi) {
-        controlsApi.play();
+        if (controlsApi.replay) controlsApi.replay(); else controlsApi.play();
         var pb = document.querySelector('[data-sc="play"]');
         if (pb) pb.focus({ preventScroll: true });
       } else {
         var st = document.querySelector(".static");
         window.scrollTo(0, st ? Math.max(0, Math.round(st.getBoundingClientRect().top + window.scrollY - 70)) : 0);
+        var sh = st && st.querySelector("h1");
+        if (sh) { if (!sh.hasAttribute("tabindex")) sh.setAttribute("tabindex", "-1"); sh.focus({ preventScroll: true }); }
       }
     });
     document.addEventListener("keydown", function (e) {
@@ -627,8 +631,11 @@
       }
       if ({ PageUp: 1, PageDown: 1, Home: 1, End: 1, ArrowUp: 1, ArrowDown: 1 }[e.key] && !(e.target && e.target.tagName === "VIDEO")) e.preventDefault();
     }, true);
-    el.addEventListener("wheel", function (e) { e.preventDefault(); }, { passive: false });
-    el.addEventListener("touchmove", function (e) { if (!(e.target && e.target.tagName === "VIDEO")) e.preventDefault(); }, { passive: false });
+    /* Mobile QA r4: when the panel is taller than the screen (short landscape, large text) the theater
+       itself scrolls; otherwise wheel/touch stay locked so the page behind never moves. */
+    var fits = function () { return el.scrollHeight <= el.clientHeight + 1; };
+    el.addEventListener("wheel", function (e) { if (fits()) e.preventDefault(); }, { passive: false });
+    el.addEventListener("touchmove", function (e) { if (fits() && !(e.target && e.target.tagName === "VIDEO")) e.preventDefault(); }, { passive: false });
 
     var openers = document.querySelectorAll("[data-theater-open]");
     for (var i = 0; i < openers.length; i += 1) {
@@ -884,7 +891,18 @@
     tw.animate = function (id) { return mode === "play" || (mode === "seek" && seekBeat === id); };
     bar.hidden = false;
     updateUi();
-    return { play: play };
+    /* Mobile QA r4: "Replay story" always restarts from scroll 0, even when the theater was opened from Beat 6. */
+    function replay() {
+      if (anim) window.cancelAnimationFrame(anim);
+      anim = 0;
+      dwell = null;
+      resume = null;
+      playIntent = true;
+      if (posVh() < 0.002) { play(); return; }
+      seek(0, play, REWIND_MS);
+      scheduleUi();
+    }
+    return { play: play, replay: replay };
   }
 
   /* Header menu: Escape and outside taps close it. */
