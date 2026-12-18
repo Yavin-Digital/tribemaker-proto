@@ -646,7 +646,9 @@
 
   /* Story controls: Play / Pause / Replay, Previous / Next, and beat steps.
      Drives the real page scroll with requestAnimationFrame, so the scrubber, overlays
-     and native scrolling stay one system. Any manual input cancels immediately. */
+     and native scrolling stay one system. Any manual input cancels immediately.
+     Play never freezes the scroll position. It eases to a slow glide across each
+     copy card's visible window, then eases back to transit speed between cards. */
   var SEGMENTS = [
     { start: 0, end: 0.72, sweet: 0.42 },
     { start: 0.72, end: 1.44, sweet: 1.07 },
@@ -655,9 +657,73 @@
     { start: 3.61, end: 4.19, sweet: 4.04 },
     { start: 4.19, end: 5.2, sweet: 4.98 }
   ];
-  var FULL_RUN_MS = 12000;
-  var DWELL_MS = 2400;
+  /* Time to cross the runway at full speed. The glide stretches the real run. */
+  var TRANSIT_MS = 15000;
+  var GLIDE_RATIO = 0.30;
+  var GLIDE_RAMP_VH = 0.05;
+  var HOLD_EDGE_VH = 0.03;
   var COPY_IDS = ["need", "reach-out", "response-scope", "fast-build", "delivery", "growth-win"];
+
+  /* Cosine ease. Zero slope at both ends, so speed changes join without a snap. */
+  function easeCosine(t) {
+    t = clamp(t);
+    return 0.5 - 0.5 * Math.cos(Math.PI * t);
+  }
+
+  /* Visible windows are where overlay opacity is above 0 (fade.in .. fade.out).
+     Frame holds pin one WebP for a stretch of scroll; lingering there at glide
+     speed would stop the picture, so those spans are returned to transit speed. */
+  function buildPlayPacing() {
+    var wins = [];
+    var holds = [];
+    var cursor = 0;
+    var i, beat, vh, hv, fin, fout, before;
+    for (i = 0; i < BEATS.length; i += 1) {
+      beat = BEATS[i];
+      vh = beat.scrollVh;
+      if (beat.fade) {
+        fin = beat.fade["in"];
+        fout = Math.min(beat.fade.out, 1);
+        wins.push({ start: cursor + fin * vh, end: cursor + fout * vh });
+      }
+      hv = Math.min(beat.hold.vh || 0, vh);
+      if (beat.hold.kind === "start" && hv > 0) holds.push({ start: cursor, end: cursor + hv });
+      else if (beat.hold.kind === "end" && hv > 0) holds.push({ start: cursor + (vh - hv), end: cursor + vh });
+      else if (beat.hold.kind === "mid" && hv > 0) {
+        before = (vh - hv) / 2;
+        holds.push({ start: cursor + before, end: cursor + before + hv });
+      }
+      cursor += vh;
+    }
+    return { wins: wins, holds: holds };
+  }
+
+  var PLAY_PACING = buildPlayPacing();
+
+  function playFactor(vh) {
+    var factor = 1;
+    var wins = PLAY_PACING.wins;
+    var holds = PLAY_PACING.holds;
+    var i, w, dip, tail, boost;
+    for (i = 0; i < wins.length; i += 1) {
+      w = wins[i];
+      if (vh < w.start - GLIDE_RAMP_VH || vh > w.end + GLIDE_RAMP_VH) continue;
+      if (vh < w.start) dip = easeCosine((vh - (w.start - GLIDE_RAMP_VH)) / GLIDE_RAMP_VH);
+      else if (vh > w.end) dip = easeCosine((w.end + GLIDE_RAMP_VH - vh) / GLIDE_RAMP_VH);
+      else dip = 1;
+      factor = Math.min(factor, 1 - dip * (1 - GLIDE_RATIO));
+    }
+    for (i = 0; i < holds.length; i += 1) {
+      w = holds[i];
+      tail = w.end >= TOTAL_SCROLL_VH - 0.001 ? 0 : HOLD_EDGE_VH;
+      if (vh <= w.start - HOLD_EDGE_VH || vh >= w.end + tail) continue;
+      if (vh >= w.start && (tail === 0 || vh <= w.end)) boost = 1;
+      else if (vh < w.start) boost = easeCosine((vh - (w.start - HOLD_EDGE_VH)) / HOLD_EDGE_VH);
+      else boost = easeCosine((w.end + HOLD_EDGE_VH - vh) / HOLD_EDGE_VH);
+      factor = factor + (1 - factor) * boost;
+    }
+    return factor;
+  }
   var REWIND_MS = 600;
   var END_EPS = 0.01;
   var SCROLL_KEYS = { PageUp: 1, PageDown: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Home: 1, End: 1, " ": 1, Spacebar: 1 };
@@ -673,8 +739,6 @@
     var mode = "idle";
     var playIntent = false;
     var seekBeat = null;
-    var dwell = null;
-    var resume = null;
     var anim = 0;
     var lastSet = -1;
     var uiRaf = 0;
@@ -710,8 +774,6 @@
     function cancel() {
       if (anim) window.cancelAnimationFrame(anim);
       anim = 0;
-      if (dwell) resume = { idx: dwell.idx, pos: SEGMENTS[dwell.idx].sweet, left: dwell.until ? Math.max(500, dwell.until - performance.now()) : dwell.left };
-      dwell = null;
       seekBeat = null;
       twFinishAll();
       mode = "idle";
@@ -727,7 +789,6 @@
       if (distance < 0.002) { setY(yFor(target)); if (onDone) onDone(); else cancel(); return; }
       var duration = fixedMs || Math.min(950, 520 + distance * 85);
       var t0 = 0;
-      resume = null;
       seekBeat = fixedMs ? null : COPY_IDS[segmentAt(target)];
       mode = "seek";
       lastSet = Math.round(window.scrollY);
@@ -759,41 +820,16 @@
       mode = "play";
       playIntent = true;
       lastSet = Math.round(window.scrollY);
-      var speed = TOTAL_SCROLL_VH / FULL_RUN_MS;
-      var started = 0;
+      var transit = TOTAL_SCROLL_VH / TRANSIT_MS;
       var last = 0;
-      var idx = 0;
-      while (idx < SEGMENTS.length && SEGMENTS[idx].sweet < pos - 0.02) idx += 1;
-      dwell = null;
-      if (resume && Math.abs(resume.pos - pos) < 0.02) {
-        idx = resume.idx;
-        dwell = { idx: resume.idx, left: resume.left, until: 0 };
-      }
-      resume = null;
       scheduleUi();
       var step = function (now) {
         if (mode !== "play") return;
         if (userMoved()) { cancel(); return; }
-        if (!started) { started = now; last = now; }
+        if (!last) last = now;
         var dt = Math.min(now - last, 50);
         last = now;
-        if (dwell) {
-          if (!dwell.until) dwell.until = now + dwell.left;
-          if (now < dwell.until) { anim = window.requestAnimationFrame(step); return; }
-          dwell = null;
-          idx += 1;
-          started = now;
-          dt = 0;
-        }
-        var ramp = Math.min(1, (now - started) / 180);
-        pos = Math.min(TOTAL_SCROLL_VH, pos + dt * speed * (0.8 + 0.2 * ramp));
-        if (idx < SEGMENTS.length && pos >= SEGMENTS[idx].sweet) {
-          pos = SEGMENTS[idx].sweet;
-          setY(yFor(pos));
-          dwell = { idx: idx, left: DWELL_MS, until: 0 };
-          anim = window.requestAnimationFrame(step);
-          return;
-        }
+        pos = Math.min(TOTAL_SCROLL_VH, pos + dt * transit * playFactor(pos));
         setY(yFor(pos));
         if (pos >= TOTAL_SCROLL_VH) {
           anim = 0;
@@ -900,8 +936,6 @@
     function replay() {
       if (anim) window.cancelAnimationFrame(anim);
       anim = 0;
-      dwell = null;
-      resume = null;
       playIntent = true;
       if (posVh() < 0.002) { play(); return; }
       seek(0, play, REWIND_MS);
