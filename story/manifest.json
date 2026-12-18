@@ -1,140 +1,142 @@
 {
-  "version": 1,
-  "generated": "2026-12-17",
+  "version": 4,
+  "generated": "2026-12-18",
   "story": "tribemaker-client-journey",
   "source": {
     "model": "Grok Imagine (bot/media generateVideo, first+last frame pinned, 720p, 3 x 5s clips per orientation)",
     "sourceFps": 24,
     "extractFps": 12,
-    "notes": "Clips chained on pinned keyframes; duplicate first frame of clips 2 and 3 trimmed at concat. Seam PSNR: desktop 34.9/33.1 dB, mobile 36.3/32.8 dB."
+    "interpolatedFactor": 4,
+    "effectiveSourceFps": 48,
+    "notes": "In-between frames generated with RIFE (Real-Time Intermediate Flow Estimation, v4.x) neural frame interpolation between the 181 extracted 12fps keyframes per orientation, at adaptive beat density: desktop K=2/4/8/16 and mobile K=2/4/8 per keyframe pair depending on beat and motion (desktop 1,105 frames, mobile 1,029 frames). Every output frame is one real interpolated pose; no alpha crossfading. Delivery fast-pan pairs use a coarse-to-fine RIFE scale_list to avoid warping. Desktop celebration fists (orig keyframes 167-169, output frames 1053-1055, 1057-1059, 1061-1063) use the real 24fps source frames skipped by the 12fps extraction plus RIFE midpoints between each keyframe and that real frame, so each fist stays a single crisp shape. Desktop frames 1066, 1070 and 1090 are the real 24fps source frames 341, 343 and 353 from d-combined.mp4 (the earlier RIFE midpoints there added smearing beyond the source motion blur). Desktop in-between frames 1065, 1067, 1069, 1071, 1089 and 1091 repeat the nearest real source frame already shown (1064, 1066, 1068, 1070, 1088, 1090), because RIFE midpoints in these fast arm-pump beats produced translucent or doubled fists. Keyframes preserved byte-for-byte; generated frames encoded as WebP Q=74 method=4."
   },
   "desktop": {
-    "frameCount": 181,
+    "frameCount": 1105,
     "width": 1280,
     "height": 720,
     "aspect": "16:9",
     "pattern": "desktop/frame-{index:04d}.webp",
     "firstIndex": 0,
-    "lastIndex": 180,
+    "lastIndex": 1104,
     "poster": "desktop/poster.webp",
     "stillEnd": "desktop/still-end.webp",
-    "totalBytes": 5185876,
+    "totalBytes": 24693564,
     "copySafeArea": "left third of frame (art weighted right)"
   },
   "mobile": {
-    "frameCount": 181,
+    "frameCount": 1029,
     "width": 720,
     "height": 1280,
     "aspect": "9:16",
     "pattern": "mobile/frame-{index:04d}.webp",
     "firstIndex": 0,
-    "lastIndex": 180,
+    "lastIndex": 1028,
     "poster": "mobile/poster.webp",
     "stillEnd": "mobile/still-end.webp",
-    "totalBytes": 4196722,
+    "totalBytes": 20552750,
     "copySafeArea": "top ~40% of frame (action in lower half)"
   },
-  "selection": "Choose desktop vs mobile ONCE before fetching frames: (max-width: 47.99em) or portrait orientation -> mobile; else desktop.",
+  "selection": "Choose desktop vs mobile before fetching frames, and choose again if the viewport orientation changes: (max-width: 47.99em) or portrait orientation -> mobile; else desktop. Keep the same story progress.",
   "reducedMotion": "Show poster.webp (or still-end.webp) statically; no frame fetches.",
-  "totalScrollVh": 9,
+  "totalScrollVh": 5.2,
   "beats": [
     {
       "id": "need",
       "label": "Need",
       "desktop": {
         "start": 0,
-        "end": 14
+        "end": 224
       },
       "mobile": {
         "start": 0,
-        "end": 18
+        "end": 288
       },
       "mode": "hold",
-      "scrollVh": 1.25
+      "scrollVh": 0.722222222
     },
     {
       "id": "reach-out",
       "label": "Reach out",
       "desktop": {
-        "start": 15,
-        "end": 46
+        "start": 225,
+        "end": 352
       },
       "mobile": {
-        "start": 19,
-        "end": 52
+        "start": 289,
+        "end": 424
       },
       "mode": "motion",
-      "scrollVh": 1.25
+      "scrollVh": 0.722222222
     },
     {
       "id": "response-scope",
       "label": "Fast response and scope",
       "desktop": {
-        "start": 47,
-        "end": 74
+        "start": 353,
+        "end": 464
       },
       "mobile": {
-        "start": 53,
-        "end": 78
+        "start": 425,
+        "end": 528
       },
       "mode": "motion+hold",
-      "scrollVh": 1.5
+      "scrollVh": 0.866666667
     },
     {
       "id": "transition-portal",
       "label": "Transition (no copy)",
       "desktop": {
-        "start": 75,
-        "end": 87
+        "start": 465,
+        "end": 516
       },
       "mobile": {
-        "start": 79,
-        "end": 99
+        "start": 529,
+        "end": 612
       },
       "mode": "motion",
-      "scrollVh": 0.75
+      "scrollVh": 0.433333333
     },
     {
       "id": "fast-build",
       "label": "Fast build",
       "desktop": {
-        "start": 88,
-        "end": 132
+        "start": 517,
+        "end": 696
       },
       "mobile": {
-        "start": 100,
-        "end": 127
+        "start": 613,
+        "end": 724
       },
       "mode": "motion+hold",
-      "scrollVh": 1.5
+      "scrollVh": 0.866666667
     },
     {
       "id": "delivery",
       "label": "Delivery",
       "desktop": {
-        "start": 133,
-        "end": 150
+        "start": 697,
+        "end": 984
       },
       "mobile": {
-        "start": 128,
-        "end": 150
+        "start": 725,
+        "end": 908
       },
       "mode": "motion",
-      "scrollVh": 1
+      "scrollVh": 0.577777778
     },
     {
       "id": "growth-win",
       "label": "Growth and win",
       "desktop": {
-        "start": 151,
-        "end": 180
+        "start": 985,
+        "end": 1104
       },
       "mobile": {
-        "start": 151,
-        "end": 180
+        "start": 909,
+        "end": 1028
       },
       "mode": "motion then end hold",
-      "scrollVh": 1.75
+      "scrollVh": 1.011111111
     }
   ]
 }

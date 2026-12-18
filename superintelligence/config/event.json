@@ -1,0 +1,18 @@
+{
+  "_comment": "Single source for the webinar facts. Pages read it through js/event.js; the backend emails read the same file (api-draft/lib/ai-training/event.ts). While tentative is true, pages and emails mark the date as tentative. reviewWindow shows on the pages and in the application-received email. intakeDeadline, replayPolicy and refundPolicy are optional: while null, the rows or FAQ answers that use them stay hidden.",
+  "title": "AI for Business Growth",
+  "startISO": "2026-10-21T11:00:00-05:00",
+  "timeZone": "America/Chicago",
+  "timeZoneLabel": "Central",
+  "durationMinutes": 120,
+  "tentative": false,
+  "platform": "TBD",
+  "platformPublic": "Online. Link sent after enrollment.",
+  "joinUrl": null,
+  "seatCap": 20,
+  "priceUSD": 199,
+  "reviewWindow": "2 business days",
+  "intakeDeadline": null,
+  "replayPolicy": null,
+  "refundPolicy": null
+}
